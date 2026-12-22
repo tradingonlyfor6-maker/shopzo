@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHOPZO</title>
+<style>
+:root{--n:#111f3d;--o:#ff8f1f;--bg:#eef0f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182238;font-family:system-ui,sans-serif}a{color:inherit;text-decoration:none}
+header{background:var(--n);color:#fff;position:sticky;top:0;z-index:3;padding:12px 4%;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo{font-size:28px;font-weight:900;letter-spacing:-1px}header input{flex:1;min-width:200px}
+input,select,textarea{font:inherit;padding:11px;border:1px solid #c7cdd8;border-radius:8px;background:#fff;color:#182238;max-width:100%}
+nav{background:#1d2f57;color:#fff;display:flex;gap:22px;overflow-x:auto;white-space:nowrap;padding:11px 4%}
+main{max-width:1200px;margin:auto;padding:16px;min-height:65vh}
+.hero{background:var(--n);color:#fff;border-radius:16px;padding:clamp(24px,6vw,70px);border-bottom:8px solid var(--o)}.hero h1{font-size:clamp(30px,6vw,56px);margin:0 0 8px;letter-spacing:-1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,46%),1fr));gap:12px}
+.card{background:#fff;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;position:relative;transition:.2s}.card:hover{box-shadow:0 10px 25px #111f3d2b;transform:translateY(-3px)}
+.card img{width:100%;aspect-ratio:1;object-fit:contain}
+.heart{position:absolute;right:8px;top:8px;border:0;background:#fff;border-radius:50%;width:36px;height:36px;font-size:21px;color:#d52b4a;cursor:pointer}
+.price{font-size:21px;font-weight:800}s{color:#7a8394}.off{color:#b54a00;font-weight:700}
+.btn{font:inherit;font-weight:700;background:var(--o);color:#1d1000;border:0;border-radius:22px;padding:10px 18px;cursor:pointer;display:inline-block;text-align:center}.alt{background:#e2e6ee}
+.box{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}.two img{width:100%;max-height:480px;object-fit:contain}
+form{display:grid;gap:10px}label{display:grid;gap:4px;font-weight:600;font-size:14px}
+table{width:100%;border-collapse:collapse;min-width:560px}td{padding:8px;border-bottom:1px solid #e3e6ec}.scroll{overflow-x:auto}
+footer{background:var(--n);color:#dbe2f2;text-align:center;padding:26px;margin-top:30px}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap"><style>
+:root{--n:#102b52;--o:#ffd52a;--bg:#f3f6fb}body{font-family:Poppins,system-ui,sans-serif}
+header{background:#1769e0;box-shadow:0 3px 15px #123b7524}.logo{font-size:25px;line-height:1}.logo small{display:block;font-size:9px;letter-spacing:2px}
+header input{border:0;max-width:650px}header>a:not(.logo){border:1px solid #ffffff88;border-radius:8px;padding:8px 12px;font-weight:600}
+nav{background:#fff;color:#475569;font-weight:600;border-bottom:1px solid #e5eaf2}nav a:hover{color:#1769e0}
+.hero{background:linear-gradient(115deg,#0e4fae,#3988ef);border:0;padding:34px 38px;border-radius:17px}.hero h1{font-size:clamp(28px,4vw,44px)}
+.card{border:1px solid #e5eaf2;border-radius:15px}.btn{border-radius:7px}
+.mark{position:fixed;right:12px;bottom:10px;background:#102b52;color:#fff;padding:7px 10px;border-radius:20px;font-size:11px;pointer-events:none}
+</style></head><body>
+<header><a class="logo" href="#/">SHOPZO.in<small>SMART SHOPPING</small></a><input id="q" type="search" placeholder="Product, category ya tag search karein"><a href="#/saved">♡ Saved</a><a href="#/admin">Admin</a></header>
+<nav id="nav"></nav><main id="app">Loading…</main>
+<footer><p>SHOPZO — affiliate product discovery. Hamare link se kharidne par hume commission mil sakta hai.</p>Powered by Shivam Kumar</footer><div class="mark">Power by Shivam Kumar</div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CATS='Mobiles,Electronics,Fashion,Home,Beauty,Appliances,Other';
+let P=[],S={},token='',owner='',repo='',sha,saved=[];
+try{saved=JSON.parse(localStorage.shopzo_saved||'[]')}catch{}
+const take=d=>{P=Array.isArray(d)?d:d.products||[];S=Array.isArray(d)?{}:d.set||{}};
+const cats=()=>(S.cats||CATS).split(',').map(x=>x.trim()).filter(Boolean);
+const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const off=p=>p.mrp>p.price?Math.round((1-p.price/p.mrp)*100):0;
+const deal=p=>p.dealEnd&&Date.parse(p.dealEnd)>Date.now();
+const shown=()=>P.filter(p=>!p.hidden);
+const url=u=>/^https?:\/\//i.test(u||'')?esc(u):'#/';
+const buy=p=>p.affiliateLink?`<a class="btn" href="${url(p.affiliateLink)}" target="_blank" rel="noopener sponsored">Buy Now</a>`:'';
+const heart=p=>`<button class="heart" data-save="${esc(p.id)}" aria-label="Save">${saved.includes(p.id)?'♥':'♡'}</button>`;
+const card=p=>`<article class="card">${heart(p)}<a href="#/p/${esc(p.id)}"><img loading="lazy" src="${esc(p.image)}" alt="${esc(p.name)}"></a><b>${esc(p.name)}</b><small>${esc(p.platform)} ${p.rating?'★ '+esc(p.rating):''}</small><div><span class="price">${rs(p.price)}</span> ${off(p)?`<s>${rs(p.mrp)}</s> <span class="off">${off(p)}% OFF</span>`:''}</div>${deal(p)?`<span class="off" data-end="${esc(p.dealEnd)}"></span>`:''}<a class="btn alt" href="#/p/${esc(p.id)}">View Details</a>${buy(p)}</article>`;
+const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<p class="box">Koi product nahi mila.</p>';
+
+function route(){
+ const[,page='',raw='']=location.hash.split('/');let a='';try{a=decodeURIComponent(raw)}catch{}
+ $('#nav').innerHTML='<a href="#/">Home</a><a href="#/deals">Today\'s Deals</a><a href="#/new">New Arrivals</a>'+cats().map(c=>`<a href="#/c/${encodeURIComponent(c)}">${esc(c)}</a>`).join('');
+ const q=$('#q').value.trim().toLowerCase();
+ if(page==='admin')return admin();
+ if(q){app.innerHTML='<h2>Search results</h2>'+grid(shown().filter(p=>q.split(/\s+/).every(w=>[p.name,p.category,p.description,p.brand,p.platform,p.tags].join(' ').toLowerCase().includes(w))))}
+ else if(page==='p'){const p=shown().find(x=>x.id===a);app.innerHTML=p?`<div class="box two"><img src="${esc(p.image)}" alt="${esc(p.name)}"><div><h1>${esc(p.name)}</h1><p>${esc(p.brand)} ${p.rating?'★ '+esc(p.rating):''}</p><p><span class="price">${rs(p.price)}</span> ${off(p)?`<s>${rs(p.mrp)}</s> <span class="off">${off(p)}% OFF</span>`:''}</p><p style="white-space:pre-line">${esc(p.description)}</p>${buy(p)} <button class="btn alt" data-save="${esc(p.id)}">${saved.includes(p.id)?'♥ Saved':'♡ Save'}</button></div></div><h2>Similar products</h2>${grid(shown().filter(x=>x.id!==p.id&&x.category===p.category).slice(0,8))}`:'<p>Product nahi mila.</p>'}
+ else if(page==='c')app.innerHTML=`<h2>${esc(a)}</h2>`+grid(shown().filter(p=>p.category===a));
+ else if(page==='deals')app.innerHTML="<h2>Today's Deals</h2>"+grid(shown().filter(deal));
+ else if(page==='new')app.innerHTML='<h2>New Arrivals</h2>'+grid(shown().slice(0,12));
+ else if(page==='saved')app.innerHTML='<h2>Saved products</h2>'+grid(shown().filter(p=>saved.includes(p.id)));
+ else{const d=shown().filter(deal);app.innerHTML=`<section class="hero"><h1>${esc(S.title||'Good Finds. Great Prices.')}</h1><p>${esc(S.sub||'Discover products and shop smarter.')}</p></section>${d.length?'<h2>Limited time deals</h2>'+grid(d):''}<h2>All products</h2>${grid(shown())}`}
+ tick();
+}
+function tick(){document.querySelectorAll('[data-end]').forEach(e=>{const s=Math.floor((Date.parse(e.dataset.end)-Date.now())/1000);if(s<=0)return route();e.textContent=`Deal ends in ${s/86400|0}d ${s/3600%24|0}h ${s/60%60|0}m ${s%60}s`})}
+
+/* ---------- GitHub save ---------- */
+const api=async(path,opt={})=>{const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token}});if(r.status===404)return null;if(!r.ok)throw Error('GitHub error '+r.status);return r.json()};
+const b64=t=>{let s='';new TextEncoder().encode(t).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+async function adminLoad(){const f=await api('data.json');sha=f?.sha;take(f?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))):[])}
+async function save(){
+ try{const r=await api('data.json',{method:'PUT',body:JSON.stringify({message:'Update shop',sha,content:b64(JSON.stringify({products:P,set:S}))})});if(!r)throw Error('Repository nahi mili');sha=r.content.sha;alert('Save ho gaya. 1-2 minute me sabko dikhega.');return true}
+ catch(e){alert('Save nahi hua: '+e.message);await adminLoad().catch(()=>{});return false}
+}
+
+/* ---------- admin ---------- */
+function admin(edit){
+ if(!token){app.innerHTML='<form class="box" id="login" style="max-width:380px;margin:auto"><h2>Admin Login</h2><input name="u" autocomplete="username" placeholder="GitHub username" required><input name="pw" type="password" autocomplete="current-password" placeholder="Password (GitHub token)" required><button class="btn">Login</button></form>';
+  $('#login').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;owner=f.u.value.trim();token=f.pw.value.trim();repo='shopzo';
+   try{const r=await fetch(`https://api.github.com/repos/${owner}/${repo}`,{headers:{Authorization:'Bearer '+token}});if(!r.ok||!(await r.json()).permissions?.push)throw Error('Username ya token galat hai');await adminLoad();route()}catch(x){token='';alert(x.message)}};return}
+ const p=edit||{},inp=(n,l,t='text',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(p[n])}" ${x}></label>`,sel=(n,l,o)=>`<label>${l}<select name="${n}">${o.map(v=>`<option ${v===p[n]?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+ app.innerHTML=`<div class="box"><button class="btn alt" id="out">Logout</button><h2>${edit?'Edit product':'Naya product jodein'}</h2><form id="pf">${inp('name','Product name','text','required')}${sel('category','Category',cats())}${sel('platform','Platform',['Amazon','Flipkart','Meesho','Other'])}${inp('brand','Brand')}${inp('price','Selling price ₹','number','required min="0"')}${inp('mrp','Original price (MRP) ₹','number','min="0"')}${inp('rating','Rating','number','min="0" max="5" step="0.1"')}${inp('affiliateLink','Affiliate link','url')}<label>Photo upload<input id="file" type="file" accept="image/*"></label>${inp('image','Ya photo ka link')}${inp('tags','Search tags (comma se alag)')}<label>Deal khatam hone ka time (optional)<input name="dealEnd" type="datetime-local"></label><label>Description<textarea name="description" rows="4">${esc(p.description)}</textarea></label><button class="btn">Save product</button></form></div>
+ <div class="box"><h2>Product list (${P.length})</h2><div class="scroll"><table>${P.map(x=>`<tr><td><img src="${esc(x.image)}" width="46" alt=""></td><td>${esc(x.name)}<br><small>${esc(x.category)}</small></td><td>${rs(x.price)}</td><td>${x.hidden?'Hidden':'Live'}</td><td><button data-a="edit" data-id="${esc(x.id)}">Edit</button> <button data-a="hide" data-id="${esc(x.id)}">${x.hidden?'Show':'Hide'}</button> <button data-a="del" data-id="${esc(x.id)}">Delete</button></td></tr>`).join('')}</table></div></div>
+ <form class="box" id="sf"><h2>Website settings</h2><label>Homepage heading<input name="title" value="${esc(S.title)}"></label><label>Homepage line<input name="sub" value="${esc(S.sub)}"></label><label>Categories (comma se alag)<textarea name="cats" rows="3">${esc(cats().join(', '))}</textarea></label><button class="btn">Save settings</button></form>`;
+ const f=$('#pf'),d=p.dealEnd&&new Date(p.dealEnd);if(d)f.elements.dealEnd.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+ $('#out').onclick=()=>{token='';location.hash='#/'};
+ f.onsubmit=async e=>{e.preventDefault();const btn=e.submitter,v=Object.fromEntries(new FormData(f)),file=$('#file').files[0];btn.disabled=true;
+  try{if(file){const img=await createImageBitmap(file),k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+   const path='images/'+Date.now()+'.jpg';if(!await api(path,{method:'PUT',body:JSON.stringify({message:'Add photo',content:c.toDataURL('image/jpeg',.82).split(',')[1]})}))throw Error('Repository nahi mili');v.image=path}}catch(x){btn.disabled=false;return alert(x.message)}
+  v.price=+v.price;v.mrp=+v.mrp;v.dealEnd=v.dealEnd?new Date(v.dealEnd).toISOString():'';
+  const n={...p,...v,id:p.id||'s'+Date.now()},i=P.findIndex(x=>x.id===n.id);i<0?P.unshift(n):P[i]=n;
+  if(await save())admin();else btn.disabled=false};
+ $('#sf').onsubmit=async e=>{e.preventDefault();S=Object.fromEntries(new FormData(e.target));if(await save())route()};
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const x=P.find(y=>y.id===b.dataset.id),a=b.dataset.a;if(a==='edit'){admin(x);return scrollTo(0,0)}if(a==='del'){if(!confirm('Delete karein?'))return;P=P.filter(y=>y!==x)}else x.hidden=!x.hidden;b.disabled=true;await save();admin()});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(!b)return;const id=b.dataset.save;saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];try{localStorage.shopzo_saved=JSON.stringify(saved)}catch{}route()});
+$('#q').oninput=()=>{if(location.hash.startsWith('#/admin'))location.hash='#/';route()};
+onhashchange=()=>{$('#q').value='';route();scrollTo(0,0)};
+setInterval(tick,1000);
+fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(take).catch(()=>{}).finally(route);
+</script></body></html>
